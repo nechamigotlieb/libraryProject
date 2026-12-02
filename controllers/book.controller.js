@@ -47,4 +47,18 @@ const returnBook = (req, res) => {
     }
 };
 
+
+export const getBookByCode = (req, res, next) => {
+    const code = parseInt(req.params.code);
+    const book = books.find(b => b.code === code);
+
+    if (!book) {
+        const err = new Error('הספר לא נמצא');
+        err.statusCode = 404;
+        return next(err);
+    }
+
+    res.json(book);
+};
+
 module.exports = { getAllBooks, borrowBook, returnBook };

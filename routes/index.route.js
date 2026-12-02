@@ -1,10 +1,12 @@
-const express = require('express');
-const router = express.Router();
+import { Router } from 'express';
+import bookRoutes from './book.route.js';
+import userRoutes from './user.route.js';
 
-const userRoutes = require('./user.route');
-const bookRoutes = require('./book.route');
+const router = Router();
 
-router.use('/users', userRoutes);
 router.use('/books', bookRoutes);
+router.use('/users', userRoutes);
 
-module.exports = router;
+
+
+export default router;
