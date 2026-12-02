@@ -4,8 +4,9 @@ const users = [
         username: "israel_c",
         email: "israel@example.com",
         password: "password123",
-        borrowedBooks: [] // מערך ספרים מושאלים (קודים של ספרים)
+        borrowedBooks: [] 
     }
 ];
 
-module.exports = users;
+
+export default users;
