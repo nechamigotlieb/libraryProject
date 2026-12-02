@@ -1,29 +1,26 @@
-import Joi from 'joi';                                    
+import Joi from 'joi';
+import { PHONE_REGEX } from '../utils/regex.js';
 
-export const signUpSchema = Joi.object({                 
-    username: Joi.string()                             
-                 .alphanum()                             
-                 .min(3).max(30)                         
-                 .required(),                             
-    email: Joi.string()                                   
-              .email()                                   
-              .required(),                                // חובה
-    password: Joi.string()                                // סיסמה: מחרוזת
-        .min(6)                                           // לפחות 6 תווים
-        .pattern(/^(?=.*[a-zA-Z])(?=.*\d)/)               // ביטוי רגולרי: חייבת להכיל לפחות אות אחת באנגלית ולפחות ספרה אחת
-        .required()                                       // חובה
-        .messages({                                       // החלפת הודעת השגיאה של ה-pattern בהודעה מובנת
-            'string.pattern.base': 'הסיסמה חייבת להכיל אותיות ומספרים'
-        })
+const phone = Joi.string().pattern(PHONE_REGEX)
+    .messages({ 'string.pattern.base': 'מספר טלפון ישראלי לא תקין' });
+
+// תיקון: התאמה לשדות החדשים של משתמש
+export const signUpSchema = Joi.object({
+    name: Joi.string().trim().min(2).max(50).required(),
+    email: Joi.string().email().lowercase().required(),
+    phone: phone.required(),
+    password: Joi.string().min(4).required()            // תיקון: לפחות 4 תווים
 });
 
-export const signInSchema = Joi.object({                  // סכמה להתחברות
-    username: Joi.string().required(),                    // רק בודקים שנשלח שם משתמש
-    password: Joi.string().required()                     // ושנשלחה סיסמה. אין צורך בבדיקות נוספות, הן נעשו בהרשמה
+// תיקון: התחברות לפי מייל
+export const signInSchema = Joi.object({
+    email: Joi.string().email().required(),
+    password: Joi.string().required()
 });
 
-export const updateUserSchema = Joi.object({              // סכמה לעדכון משתמש
-    email: Joi.string().email(),                          // רשות, אבל אם נשלח, חייב להיות אימייל תקין
-    password: Joi.string().min(6)                         // רשות, ואם נשלחה, אותם כללים כמו בהרשמה
-              .pattern(/^(?=.*[a-zA-Z])(?=.*\d)/)
-}).min(1);                                                // חובה לפחות שדה אחד
+export const updateUserSchema = Joi.object({
+    name: Joi.string().trim().min(2).max(50),
+    email: Joi.string().email().lowercase(),
+    phone: phone,
+    password: Joi.string().min(4)
+}).min(1);                                              // חובה לפחות שדה אחד

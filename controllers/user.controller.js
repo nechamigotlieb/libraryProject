@@ -1,57 +1,46 @@
-// תיקון: require הוחלף ב-import
-import users from '../data/users.js';
+import { User } from '../models/user.model.js';
 
-// חדש: פונקציית עזר ליצירת שגיאה עם סטטוס
 const createError = (message, statusCode) => {
     const err = new Error(message);
     err.statusCode = statusCode;
     return err;
 };
 
-export const signUp = (req, res, next) => {
-    // חדש: בדיקה ששם המשתמש לא תפוס
-    if (users.some(u => u.username === req.body.username)) {
-        return next(createError('שם המשתמש כבר קיים', 409));
-    }
-    // חדש: יצירת מזהה ייחודי ומערך ספרים ריק
-    const id = users.length ? Math.max(...users.map(u => u.id)) + 1 : 1;
-    const newUser = { id, ...req.body, borrowedBooks: [] };
-    users.push(newUser);
-    res.status(201).json({ message: "המשתמש נרשם בהצלחה", user: newUser });
+export const signUp = async (req, res) => {
+    const user = await User.create(req.body);           // create מפעיל save, ולכן הסיסמה מוצפנת אוטומטית
+    res.status(201).json({ message: "המשתמש נרשם בהצלחה", user });
 };
 
-export const signIn = (req, res, next) => {
-    const { username, password } = req.body;
-    const user = users.find(u => u.username === username && u.password === password);
+export const signIn = async (req, res, next) => {
+    const { email, password } = req.body;
+    const user = await User.checkPassword(email, password); // תיקון: שימוש בפונקציה הסטטית במקום השוואה ישירה
     if (!user) {
-        // תיקון: השגיאה נשלחת ל-middleware השגיאות דרך next
-        return next(createError('שם משתמש או סיסמה שגויים', 401));
+        return next(createError('מייל או סיסמה שגויים', 401));
     }
     res.status(200).json({ message: "התחברות מוצלחת", user });
 };
 
-export const getAllUsers = (req, res) => {
+export const getAllUsers = async (req, res) => {
+    const users = await User.find();
     res.status(200).json(users);
 };
 
-// חדש: עדכון משתמש
-export const updateUser = (req, res, next) => {
-    const id = parseInt(req.params.id);
-    const user = users.find(u => u.id === id);
+export const updateUser = async (req, res, next) => {
+    // תיקון: findByIdAndUpdate לא מפעיל את pre('save'), ולכן סיסמה חדשה הייתה נשמרת בלי הצפנה.
+    // במקומו: מוצאים, מעדכנים ושומרים עם save
+    const user = await User.findById(req.params.id);
     if (!user) {
         return next(createError('משתמש לא נמצא', 404));
     }
-    Object.assign(user, req.body);
+    Object.assign(user, req.body);                       // מעתיק את השדות החדשים למשתמש
+    await user.save();                                   // מפעיל בדיקות תקינות והצפנה (אם הסיסמה השתנתה)
     res.json({ message: "המשתמש עודכן בהצלחה", user });
 };
 
-// חדש: מחיקת משתמש
-export const deleteUser = (req, res, next) => {
-    const id = parseInt(req.params.id);
-    const index = users.findIndex(u => u.id === id);
-    if (index === -1) {
+export const deleteUser = async (req, res, next) => {
+    const user = await User.findByIdAndDelete(req.params.id);
+    if (!user) {
         return next(createError('משתמש לא נמצא', 404));
     }
-    const [deleted] = users.splice(index, 1);
-    res.json({ message: "המשתמש נמחק בהצלחה", user: deleted });
+    res.json({ message: "המשתמש נמחק בהצלחה", user });
 };

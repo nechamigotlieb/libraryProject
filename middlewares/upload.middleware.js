@@ -1,42 +1,36 @@
-import multer from 'multer';                              // ספרייה חיצונית (third-party) לטיפול בהעלאת קבצים
-import path from 'path';                                  // מודול מובנה של Node לעבודה עם נתיבים ושמות קבצים
+import multer from 'multer';
+import path from 'path';
 
-const storage = multer.diskStorage({                      // הגדרה: לשמור את הקבצים על הדיסק
-    destination: 'public',                                // באיזו תיקייה לשמור. multer יוצר אותה אם היא לא קיימת
-    filename: (req, file, cb) => {                        // פונקציה שקובעת את שם הקובץ. cb = callback שמחזיר את התשובה ל-multer
-        const ext = path.extname(file.originalname);      // לוקחים את הסיומת מהשם המקורי (למשל ".jpg")
-        cb(null,                                          // null = אין שגיאה
-           `${req.params.code}-${Date.now()}${ext}`);     // השם: קוד הספר + חותמת זמן + סיומת, למשל 101-1764684000000.jpg
+const storage = multer.diskStorage({
+    destination: 'public',
+    filename: (req, file, cb) => {
+        const ext = path.extname(file.originalname);
+        cb(null, `${req.params.id}-${Date.now()}${ext}`); // תיקון: id במקום code
     }
 });
 
-const fileFilter = (req, file, cb) => {                   // פונקציה שמחליטה אם לקבל את הקובץ
-    if (file.mimetype.startsWith('image/')) {             // mimetype = סוג הקובץ. תמונות מתחילות ב-"image/" (image/png, image/jpeg...)
-        return cb(null, true);                            // true = לקבל את הקובץ
+const fileFilter = (req, file, cb) => {
+    if (file.mimetype.startsWith('image/')) {
+        return cb(null, true);
     }
-    const err = new Error('ניתן להעלות קבצי תמונה בלבד'); // אחרת: יוצרים שגיאה
-    err.statusCode = 400;                                 // עם סטטוס 400
-    cb(err);                                              // ומחזירים אותה ל-multer, והקובץ לא יישמר
+    const err = new Error('ניתן להעלות קבצי תמונה בלבד');
+    err.statusCode = 400;
+    cb(err);
 };
 
-const upload = multer({                                   // יוצרים מופע של multer עם כל ההגדרות:
-    storage,                                              //   איפה ובאיזה שם לשמור
-    fileFilter,                                           //   אילו קבצים לקבל
-    limits: { fileSize: 1024 * 1024 }                     //   גודל מקסימלי: 1024×1024 בייטים = 1 מגה-בייט
-});
+const upload = multer({ storage, fileFilter, limits: { fileSize: 1024 * 1024 } });
 
-export const uploadBookImage = (req, res, next) => {      // ה-middleware שמשתמשים בו בניתוב
-    upload.single('image')(req, res, (err) => {           // single('image') = קובץ אחד, מהשדה ששמו "image" ב-form-data
-                                                          // מריצים אותו ידנית כדי לתפוס את השגיאות שלו כאן
-        if (err) {                                        // אם הייתה שגיאה בהעלאה
-            if (err instanceof multer.MulterError) {      // אם זו שגיאה של multer עצמו (למשל קובץ גדול מדי)
-                err.statusCode = 400;                     // מסמנים אותה כ-400, אחרת היא הייתה מגיעה כ-500
-                if (err.code === 'LIMIT_FILE_SIZE') {     // אם הבעיה היא גודל הקובץ
-                    err.message = 'גודל הקובץ מוגבל ל-1MB'; // מחליפים להודעה ברורה
+export const uploadBookImage = (req, res, next) => {
+    upload.single('image')(req, res, (err) => {
+        if (err) {
+            if (err instanceof multer.MulterError) {
+                err.statusCode = 400;
+                if (err.code === 'LIMIT_FILE_SIZE') {
+                    err.message = 'גודל הקובץ מוגבל ל-1MB';
                 }
             }
-            return next(err);                             // מעבירים את השגיאה ל-middleware השגיאות
+            return next(err);
         }
-        next();                                           // הכול תקין: הקובץ נשמר, ו-req.file מכיל את הפרטים שלו
+        next();
     });
 };
